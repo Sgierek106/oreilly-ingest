@@ -38,6 +38,7 @@ python -m unittest discover tests
 **Core Plugins** (data acquisition):
 - `AuthPlugin` - Session validation via /profile/
 - `BookPlugin` - Fetch metadata (V2 Search + V2 Epubs APIs)
+- `HumblePlugin` - Parse Humble Bundle book pages (Next.js flight payload) and match titles against O'Reilly search
 - `ChaptersPlugin` - Fetch chapter list and content
 - `AssetsPlugin` - Download CSS and images
 - `HtmlProcessorPlugin` - Extract sbo-rt-content, rewrite links, wrap XHTML
@@ -59,6 +60,12 @@ python -m unittest discover tests
 ### Web Server
 - `web/server.py`: HTTP server using `http.server`, serves static files from `web/static/`
 - JSON API endpoints: `/api/status`, `/api/search`, `/api/book/{id}`, `/api/download`, `/api/progress`
+- Humble Bundle page: `GET /api/humble?url=<humblebundle.com/books/...>` returns
+  `{bundle_title, items:[{title, authors, oreilly_id, match}], search_error?}`;
+  `match` is the best O'Reilly hit (hint id from `developers[].url` first, then
+  title/author similarity). Matching needs a fresh session JWT (search is
+  entitlement-gated); expired JWT degrades to `search_error` with unmatched items.
+  UI: `web/static/humble.html` (checked-by-default list + queued "Download Selected")
 
 ### Key Files
 - `config.py`: BASE_URL, API_V1, API_V2, OUTPUT_DIR, COOKIES_FILE, REQUEST_DELAY

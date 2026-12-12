@@ -57,6 +57,9 @@ class DownloaderHandler(SimpleHTTPRequestHandler):
             self._handle_book_info(match.group(1))
         elif path == "/api/progress":
             self._handle_progress()
+        elif path == "/api/humble":
+            params = parse_qs(parsed.query)
+            self._handle_humble(params.get("url", [""])[0])
         elif path == "/api/settings":
             self._handle_get_settings()
         elif path == "/api/formats":
@@ -151,6 +154,17 @@ class DownloaderHandler(SimpleHTTPRequestHandler):
     def _handle_progress(self):
         with self._progress_lock:
             self._send_json(dict(self.download_progress))
+
+    def _handle_humble(self, url: str):
+        """Parse a Humble Bundle page and match its books against O'Reilly."""
+        if not url:
+            self._send_json({"error": "url required"}, 400)
+            return
+        humble = self.kernel["humble"]
+        try:
+            self._send_json(humble.resolve(url))
+        except Exception as e:
+            self._send_json({"error": str(e)}, 400)
 
     def _handle_get_settings(self):
         """Return current settings."""
