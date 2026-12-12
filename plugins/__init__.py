@@ -1,6 +1,7 @@
 from .base import Plugin
 from .auth import AuthPlugin
 from .book import BookPlugin
+from .humble import HumblePlugin
 from .chapters import ChaptersPlugin
 from .assets import AssetsPlugin
 from .html_processor import HtmlProcessorPlugin

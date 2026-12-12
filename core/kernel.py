@@ -22,6 +22,7 @@ def create_default_kernel() -> Kernel:
     from plugins import (
         AuthPlugin,
         BookPlugin,
+        HumblePlugin,
         ChaptersPlugin,
         AssetsPlugin,
         HtmlProcessorPlugin,
@@ -43,6 +44,7 @@ def create_default_kernel() -> Kernel:
     # Core plugins
     kernel.register("auth", AuthPlugin())
     kernel.register("book", BookPlugin())
+    kernel.register("humble", HumblePlugin())
     kernel.register("chapters", ChaptersPlugin())
     kernel.register("assets", AssetsPlugin())
     kernel.register("html_processor", HtmlProcessorPlugin())
