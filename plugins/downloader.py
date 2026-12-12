@@ -372,6 +372,7 @@ class DownloaderPlugin(Plugin):
                 output_dir=book_dir,
                 css_files=css_list,
                 cover_image="cover.jpg",
+                final_dir=output_dir,
             )
             result.files["epub"] = str(epub_path)
 
