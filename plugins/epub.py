@@ -20,6 +20,7 @@ class EpubPlugin(Plugin):
         output_dir: Path,
         css_files: list[str],
         cover_image: str | None = None,
+        final_dir: Path | None = None,
     ) -> Path:
         oebps = output_dir / "OEBPS"
         oebps.mkdir(parents=True, exist_ok=True)
@@ -35,10 +36,13 @@ class EpubPlugin(Plugin):
         self._write_nav_xhtml(oebps, book_info, toc)
         self._rewrite_document_references(oebps, resource_names)
 
-        # Use sanitized title for epub filename
+        # Use sanitized title for epub filename. final_dir (when given) is the
+        # flat output folder the finished .epub lands in; output_dir stays the
+        # per-book build directory.
         epub_name = sanitize_filename(book_info.get("title", book_info["id"]))
-        epub_path = output_dir / f"{epub_name}.epub"
-        self._create_epub_zip(output_dir, epub_path)
+        epub_target_dir = final_dir or output_dir
+        epub_path = self._resolve_flat_path(epub_target_dir, epub_name, book_info["id"])
+        self._create_epub_zip(output_dir, epub_path, book_info["id"])
 
         # Clean up build artifacts
         self._cleanup_build_artifacts(output_dir)
@@ -346,8 +350,28 @@ class EpubPlugin(Plugin):
         }
         return types.get(suffix.lower(), "application/octet-stream")
 
-    def _create_epub_zip(self, output_dir: Path, epub_path: Path):
+    def _resolve_flat_path(self, epub_dir: Path, epub_name: str, book_id: str) -> Path:
+        """Pick the final .epub path in a flat output folder.
+
+        An existing file owned by the same book id is overwritten (re-download);
+        one owned by a *different* book gets the id appended so both survive.
+        Ownership is stored in the ZIP comment written at build time.
+        """
+        path = epub_dir / f"{epub_name}.epub"
+        if path.exists():
+            try:
+                with zipfile.ZipFile(path) as zf:
+                    owner = zf.comment.decode(errors="ignore")
+            except Exception:
+                owner = ""
+            if owner and owner != book_id:
+                path = epub_dir / f"{epub_name}-{book_id}.epub"
+        return path
+
+    def _create_epub_zip(self, output_dir: Path, epub_path: Path, book_id: str | None = None):
         with zipfile.ZipFile(epub_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            if book_id:
+                zf.comment = str(book_id).encode()
             mimetype_path = output_dir / "mimetype"
             zf.write(mimetype_path, "mimetype", compress_type=zipfile.ZIP_STORED)
 
